@@ -282,7 +282,11 @@ W3.lid=on=>{scrM.color.set(on?'#8fc1e6':'#1b2733');W3.render()};
 W3.sync=f=>{med.visible=!f.med;drawer.position.x=f.drawer?-.24:0;scis.visible=!f.sci;bag.visible=!f.cut;tagM.visible=!f.pocket;strs[2].visible=!!f.str;env.visible=!f.env;he.visible=!f.env;dr1.visible=h1.visible=!f.d1;dr2.visible=h2.visible=!f.d2;flap.rotation.x=f.song?-2.3:0;scrM.color.set(f.pc?'#8fc1e6':'#1b2733');W3.render()};
 W3.open=done=>{out.visible=true;W3.render();W3.anim(2200,k=>{fd.rotation.y=k*1.75;if(R)R.shadowMap.needsUpdate=true},done)};W3.shut=()=>{fd.rotation.y=0;out.visible=false};
 const mix=(a,b,k)=>new T.Color(a).lerp(new T.Color(b),k);
-W3.time=m=>{const h=(m/60)%24,day=Math.max(0,Math.min(1,(h-5.5)/1.8))*Math.max(0,Math.min(1,(18.6-h)/1.8)),eve=Math.max(0,1-Math.abs(h-17)/1.7);sky.color.copy(mix('#26324a','#eef4f7',day)).lerp(new T.Color('#f2b27a'),eve*.8);hemi.intensity=.5+.25*day;hemi.color.copy(mix('#ffe3bd','#ffffff',day));sun.color.copy(mix('#ffcf94','#fff3e0',day));sun.intensity=.52+.12*day;win.color.copy(sky.color);win.intensity=.12+.35*day;lampL.intensity=0;beamM.opacity=W3.dark?0:day*.15;beamM.color.set(eve>.3?'#ffb27a':'#ffffff');calT.map=W3.dark?cal2:cal1;phM.map=W3.dark?ph2:ph1;if(W3.dark){sky.color.set('#15181f');hemi.intensity=.18;hemi.color.set('#a9b8d0');sun.intensity=.11;sun.color.set('#b9c6dc');win.intensity=0;lampL.intensity=1.1}const g=ckC.getContext('2d');g.fillStyle='#26302c';g.fillRect(0,0,256,112);g.fillStyle=W3.dark?'#ff7a66':'#c9ecd2';g.font='bold 74px sans-serif';g.textAlign='center';g.fillText(W3.dark?'365':(h|0)+':'+String(m%60|0).padStart(2,'0'),128,83);ckT.needsUpdate=true;W3.render()};
+/* 机のスタンド。lampLvはふだんの明るさ、glowは撫でたあとの暖かさ(0〜1) */
+let lampLv=1.1,glow=0,glowT=0;const lampC=new T.Color('#ffc684'),lampW=new T.Color('#ff9e5a'),lampSet=()=>{lampL.color.copy(lampC).lerp(lampW,glow);lampL.intensity=W3.dark?lampLv*(1+.8*glow):0};
+W3.lamp=n=>{lampLv=1.1-.15*Math.max(0,n-2);lampSet();W3.render()};
+W3.glow=on=>{clearTimeout(glowT);const a=glow;if(!on){glow=0;lampSet();return}W3.anim(900,k=>{glow=a+(1-a)*k;lampSet()});glowT=setTimeout(()=>W3.anim(1100,k=>{glow=1-k;lampSet()}),7900)};
+W3.time=m=>{const h=(m/60)%24,day=Math.max(0,Math.min(1,(h-5.5)/1.8))*Math.max(0,Math.min(1,(18.6-h)/1.8)),eve=Math.max(0,1-Math.abs(h-17)/1.7);sky.color.copy(mix('#26324a','#eef4f7',day)).lerp(new T.Color('#f2b27a'),eve*.8);hemi.intensity=.5+.25*day;hemi.color.copy(mix('#ffe3bd','#ffffff',day));sun.color.copy(mix('#ffcf94','#fff3e0',day));sun.intensity=.52+.12*day;win.color.copy(sky.color);win.intensity=.12+.35*day;beamM.opacity=W3.dark?0:day*.15;beamM.color.set(eve>.3?'#ffb27a':'#ffffff');calT.map=W3.dark?cal2:cal1;phM.map=W3.dark?ph2:ph1;if(W3.dark){sky.color.set('#15181f');hemi.intensity=.18;hemi.color.set('#a9b8d0');sun.intensity=.11;sun.color.set('#b9c6dc');win.intensity=0}lampSet();const g=ckC.getContext('2d');g.fillStyle='#26302c';g.fillRect(0,0,256,112);g.fillStyle=W3.dark?'#ff7a66':'#c9ecd2';g.font='bold 74px sans-serif';g.textAlign='center';g.fillText(W3.dark?'365':(h|0)+':'+String(m%60|0).padStart(2,'0'),128,83);ckT.needsUpdate=true;W3.render()};
 W3.loc=()=>loc;W3.still=()=>{jobs.clear();if(R)R.shadowMap.needsUpdate=true;render()};
 }
 </script>
@@ -328,9 +332,15 @@ const once=(k,n=3)=>{if(!f()['s_'+k]){f()['s_'+k]=1;spend(n)}};
 const white=(fn)=>{$('white').style.opacity=1;setTimeout(()=>{fn();$('white').style.opacity=0},calm?10:1150)};
 const collapse=()=>{shut();sel=null;white(()=>{S.t+=240;S.hp=55;S.naps++;move('N',true);W3.time(S.t);ui();say(['……目の前が暗くなって、座りこんだところまでは覚えている。','気がつくと、布団の中だった。パジャマの袖口が、なぜか少し湿っている。'])})};
 const sleep=()=>white(()=>{S.t+=180;S.hp=Math.min(100,S.hp+55);S.naps++;W3.time(S.t);ui();say(fog()>.3?['少し眠った。体は楽になったけれど、頭がぼんやりする。','薬の効き目が切れているのかもしれない。']:['少し眠った。体が軽くなった気がする。'])});
-const move=(l,cut)=>{const far=!cut&&!calm&&(l==='G')!==(S.loc==='G'),b=$('blk').style;S.loc=l;const g=()=>{if('NESW'.includes(l)||l==='G')W3.tia(l,f().song);W3.go(l,cut)};if(far){thud(.35,300,.2);b.transition='opacity .22s';b.opacity=1;setTimeout(()=>{g();b.opacity=0;setTimeout(()=>b.transition='',260)},240)}else g();ui();if(l==='S'&&f().dread&&!f().knock&&!f().song){f().knock=1;setTimeout(()=>say([['こん、こん、こん。',knock],'玄関のほうから、ドアをたたく音がする。','「……まだ、起きてはいけない」','低い声だった。家族の誰かに、似ていた。',['こん。',()=>thud(1,330,.16)],'それきり、何も聞こえない。ティアだけが、ドアのほうを見て、しっぽを小さく振った。']),500)}};
+const move=(l,cut)=>{const far=!cut&&!calm&&(l==='G')!==(S.loc==='G'),b=$('blk').style;S.loc=l;const g=()=>{if('NESW'.includes(l)||l==='G')W3.tia(l,f().song);W3.go(l,cut)};if(far){thud(.35,300,.2);b.transition='opacity .22s';b.opacity=1;setTimeout(()=>{g();b.opacity=0;setTimeout(()=>b.transition='',260)},240)}else g();ui();if(l==='S'&&f().dread&&!f().knock&&!f().song&&ready()){const s=S;setTimeout(()=>{if(S!==s||S.loc!=='S'||f().knock||f().song||busy()||!$('ov').hidden||!ready())return;scare('knock',[['こん、こん、こん。',knock],'玄関のほうから、ドアをたたく音がする。','「……まだ、起きてはいけない」','低い声だった。家族の誰かに、似ていた。',['こん。',()=>thud(1,330,.16)],'それきり、何も聞こえない。ティアだけが、ドアのほうを見て、しっぽを小さく振った。'])},500)}};
+/* 怖い場面と、そのあとのひと息。待ち時間と撫でる待ちは保存しない */
+let restTo=0,pet=false;
+const rest=()=>{restTo=performance.now()+25000;pet=true;drone(false);say('ティアが足元に来て、鼻先を手に押しつけてきた。……撫でてやろうか。');W3.wag()};
+const ready=()=>S.hp>0&&after!==rest&&performance.now()>=restTo;
+const scare=(k,m)=>{f()[k]=1;f().fear=(f().fear||0)+1;pet=false;if(f().fear>2)m=[...m,['……ふっと、スタンドの明かりが消えた。',()=>{const b=$('blk').style;b.opacity=1;setTimeout(()=>{W3.lamp(f().fear||0);b.opacity=0},700)}],'すぐに、また灯った。さっきより、少し暗い。'];save();say(m,rest)};
+const petting=()=>{pet=false;S.hp=Math.min(100,S.hp+10);W3.wag();W3.glow(true);[523,659,784].forEach((h,i)=>setTimeout(()=>beep(h,.8,.03,'sine'),i*260));ui();say(['ティアの背中を撫でた。毛がふかふかで、あたたかい。','スタンドの明かりが、少しだけ、やわらかく見えた。'])};
 const dark=on=>{W3.dark=on;W3.time(S.t);drone(on)};
-const dread=()=>{if(f().dread)return;f().dread=1;const b=$('blk').style;say(['お渡し日、令和9年12月20日。','……今は、令和8年のはずだ。','一週間、寝込んでいた。そう思っていた。','でも、誰がそう言ったのだろう。',['がしゃん。',()=>{thud(1.6,150,.7);b.opacity=1;setTimeout(()=>{dark(true);b.opacity=.35},900);setTimeout(()=>b.opacity=1,1050);setTimeout(()=>b.opacity=0,1500)}],'窓の外で、何かが閉まった。部屋が、すっと暗くなった。','机の電気スタンドが、ひとりでについている。']);save()};
+const dread=()=>{if(f().dread||!ready())return;const b=$('blk').style;scare('dread',['お渡し日、令和9年12月20日。','……今は、令和8年のはずだ。','一週間、寝込んでいた。そう思っていた。','でも、誰がそう言ったのだろう。',['がしゃん。',()=>{thud(1.6,150,.7);b.opacity=1;setTimeout(()=>{dark(true);b.opacity=.35},900);setTimeout(()=>b.opacity=1,1050);setTimeout(()=>b.opacity=0,1500)}],'窓の外で、何かが閉まった。部屋が、すっと暗くなった。','机の電気スタンドが、ひとりでについている。'])};
 /* 重ねて出す画面 */
 let onShut=null;
 const show=(h,read,cb)=>{$('body').innerHTML=h;const b=read&&fog()>.3;$('body').className=b?'blur':'';$('fogn').hidden=!b;$('x').hidden=false;$('ov').hidden=false;$('box').scrollTop=0;onShut=cb||null;$('x').focus({preventScroll:true});return !b};
@@ -357,7 +367,7 @@ const FIND={
  therm:()=>say(fog()>.3?'体温計。37度4分。まだ微熱がある。':'体温計。36度6分。熱はない。ちゃんと、ない。'),
  trash:()=>{once('trash',2);say(['空のペットボトル、おかゆのカップ、ゼリーの袋。寝込んでいるあいだに散らかった。','それにしても、ひとりで飲み食いした量には思えない。'])},
  dtrash:()=>say('机の上にも空き容器がある。いつ飲んだのか覚えていない。'),
- cal:()=>{const was=f().s_cal;once('cal');let h='';for(let i=0;i<(W3.dark?3:2);i++)h+='<span></span>';for(let d=1;d<32;d++)h+=`<span class="${d>16&&d<25?'x':d===25?'o':''}">${d}</span>`;show(`<h3 style="margin:0 0 8px">${W3.dark?'令和9年':'令和8年'} 12月</h3><div class="cal">${[...'日月火水木金土'].map(c=>`<b>${c}</b>`).join('')}${h}</div><p>17日から線で消してある。寝込んだ日だ。25日に丸がついている。</p>`,true,()=>{if(W3.dark&&!f().cal2){f().cal2=1;drone(true);say(was?['……令和9年。','さっき見たときは、令和8年だった。','この部屋には、自分とティアしかいないのに。']:['……令和9年。','寝込んだのは、令和8年の12月だ。'])}})},
+ cal:()=>{const was=f().s_cal&&!f().cal9;if(W3.dark&&!was)f().cal9=1;once('cal');let h='';for(let i=0;i<(W3.dark?3:2);i++)h+='<span></span>';for(let d=1;d<32;d++)h+=`<span class="${d>16&&d<25?'x':d===25?'o':''}">${d}</span>`;show(`<h3 style="margin:0 0 8px">${W3.dark?'令和9年':'令和8年'} 12月</h3><div class="cal">${[...'日月火水木金土'].map(c=>`<b>${c}</b>`).join('')}${h}</div><p>17日から線で消してある。寝込んだ日だ。25日に丸がついている。</p>`,true,()=>{if(W3.dark&&!f().cal2&&ready()){drone(true);scare('cal2',was?['……令和9年。','さっき見たときは、令和8年だった。','この部屋には、自分とティアしかいないのに。']:['……令和9年。','寝込んだのは、令和8年の12月だ。'])}})},
  shelf:()=>say('空の花びんと置き物。どれも、床から届かない高さによけてある。しっぽがよく当たるからだ。'),
  drawer:()=>{if(f().drawer){if(!f().sci){f().sci=1;S.it.sci=1;W3.sync(f());ok();ui();say('「はさみ」を手に入れた。使うときは、タップして選んでから、使う場所をタップする。')}else say('引き出しは空だ。');return}
   once('dr',2);show(`<p style="margin:0">鍵つきの引き出し。数字の上に、絵が描いてある。</p><div style="display:flex;justify-content:center;gap:42px;margin-top:12px"><svg width="40" viewBox="0 0 34 34">${IC.drink}</svg><svg width="40" viewBox="0 0 34 34">${IC.okayu}</svg><svg width="40" viewBox="0 0 34 34"><path d="M10 9h14c3 7 3 14 0 21H10c-3-7-3-14 0-21z" fill="#7aa84f" stroke="#4e6d33"/><path d="M14 3h6v6h-6z" fill="#fff" stroke="#777"/></svg></div><div class="dials" id="dd"></div><p class="hand" style="text-align:center;margin:0">この部屋の「から」を数えて、片付けること 母</p><button class="go" id="dg">開ける</button>`);dials('dd',[D10,D10,D10],S.dl);
@@ -375,7 +385,7 @@ const FIND={
   if(!f().pocket){f().pocket=1;S.it.str=1;S.it.tag=1;W3.sync(f());ok();spend(3);if(S.hp<=0)return;say(['ポケットの中に「ギター弦」が入っていた。袋に「3弦」と書いてある。','クリーニングの「タグ」も外した。','コートには、金茶色の長い毛がついている。','タグに、日付が書いてある。'],()=>DOC.tag())}else say('暖かそうなコート。金茶色の毛だらけだ。')},
  clothes:()=>say('自分の服。どれにも、少しずつティアの毛がついている。'),
  chest:()=>say('たんす。着替えのパジャマがきれいに畳んである。誰かが洗ってくれたらしい。'),
- photo:()=>{once('ph',2);show(`<img src="${W3.photo()}" alt="家族写真。赤い椅子にシェルティが座り、家族がまわりに立っている" style="width:100%;display:block;border:12px solid #5b3c27"><p>去年の家族写真。全員で写っている。ティアだけ椅子に座っている。立派な椅子だ。</p>${W3.dark?'':'<p>自分のところだけ、少し色がうすい。</p>'}`,false,()=>{if(W3.dark&&!f().ph2){f().ph2=1;drone(true);say(['自分の顔だけが、ない。','こすったように、そこだけ消えている。','……額縁のガラスが、まだ湿っている。'])}})},
+ photo:()=>{once('ph',2);show(`<img src="${W3.photo()}" alt="家族写真。赤い椅子にシェルティが座り、家族がまわりに立っている" style="width:100%;display:block;border:12px solid #5b3c27"><p>去年の家族写真。全員で写っている。ティアだけ椅子に座っている。立派な椅子だ。</p>${W3.dark?'':'<p>自分のところだけ、少し色がうすい。</p>'}`,false,()=>{if(W3.dark&&!f().ph2&&ready()){drone(true);scare('ph2',['自分の顔だけが、ない。','こすったように、そこだけ消えている。','……額縁のガラスが、まだ湿っている。'])}})},
  drink1:()=>{f().d1=1;S.it.drink=(S.it.drink||0)+1;W3.sync(f());ok();ui();say('たんすの上に、開けていない「スポドリ」があった。飲むと体力が戻る。')},
  drink2:()=>{f().d2=1;S.it.drink=(S.it.drink||0)+1;W3.sync(f());ok();ui();say('廊下のすみに、開けていない「スポドリ」があった。')},
  fdoor:()=>{once('fd');say(['玄関のドア。押しても引いても動かない。外から鍵がかかっている。','耳をあてると、外で誰かが息をひそめたような……気のせいだろうか。'])},
@@ -417,7 +427,7 @@ const result=()=>{try{localStorage.removeItem(KEY)}catch(e){}const m=S.t-430;sho
 /* ティア(ヒント) */
 const goal=()=>{const F=f(),g=fog()>.3;if(g&&!S.it.med)return['m','枕元','枕元の台に、薬の袋がある。'];if(g&&S.t-S.eat>120&&!S.it.okayu)return['o','窓のある壁の、段ボール箱','段ボール箱に、おかゆが残っている。薬は食後に。'];if(g)return['t','薬の袋','下の持ち物の「おかゆ」を食べてから「薬」をタップする。'];
  if(!F.env)return['e','部屋のドア','部屋を出ると玄関がある。ドアに封筒がはさまっている。'];if(!F.drawer)return['d','机の引き出しと、床の空き容器','部屋の四方にある空のボトル、カップ、ゼリーの数を、絵の順に合わせる。未開封のスポドリは数えない。'];if(!F.sci)return['d2','開いた引き出し','引き出しの中に、はさみがある。'];if(!F.pocket)return['c','コート','はさみを選んでから、コートの袋をタップする。開いたら、もう一度コートを調べる。'];if(!F.pc)return['p','机の本とパソコン','本のふせんの問題を解いて、パソコンのふせんの色の順に、答えを並べる。'];if(!F.note)return['n','楽譜の山','角の欠けた、穴のあいた1枚を探して、持っていく。'];if(!F.str)return['g','ギター','ギター弦を選んでから、ギターをタップする。'];if(!F.song)return['s','ギターと楽譜','主の評がいちばん良い曲に、穴あきの紙を重ねる。穴から見える音を、パソコンの「弦メモ」で弦の番号に読みかえて、左から弾く。'];return['k','玄関の箱','タグの裏のシールがはがれている。家族写真、金の皿。みんなが従っていたのは誰だろう。']};
-const tia=()=>{W3.wag();woof();S.hint++;const g=goal();S.hn=S.hk===g[0]?S.hn+1:0;S.hk=g[0];if(fog()>.3){const m=['「……飲め」','「食後だぞ」','「まず薬だ」'][S.hint%3];say(S.hn>0?[m,`……いま、ティアがしゃべった?　熱のせいだろう。でも、${g[2]}`]:[m,'……いま、ティアがしゃべった?　熱のせいだろう。',`ティアは${g[1]}のほうを見ている。`])}
+const tia=()=>{if(pet){petting();return}W3.wag();woof();S.hint++;const g=goal();S.hn=S.hk===g[0]?S.hn+1:0;S.hk=g[0];if(fog()>.3){const m=['「……飲め」','「食後だぞ」','「まず薬だ」'][S.hint%3];say(S.hn>0?[m,`……いま、ティアがしゃべった?　熱のせいだろう。でも、${g[2]}`]:[m,'……いま、ティアがしゃべった?　熱のせいだろう。',`ティアは${g[1]}のほうを見ている。`])}
  else say(S.hn===0?`ティアは「ワン」と鳴いて、${g[1]}のほうを見た。`:[`ティアは${g[1]}のほうを、じっと見ている。`,`そうか。${g[2]}`]);ui()};
 /* 持ち物 */
 const use=k=>{if(k==='okayu'){S.it.okayu--;S.eat=S.t;S.hp=Math.min(100,S.hp+20);S.t+=10;W3.time(S.t);beep(440,.15);ui();say(fog()>.3?'おかゆを食べた。おなかが温まる。これで薬が飲める。':'おかゆを食べた。体力が少し戻った。')}
@@ -426,7 +436,7 @@ const use=k=>{if(k==='okayu'){S.it.okayu--;S.eat=S.t;S.hp=Math.min(100,S.hp+20);
  else if(DOC[k])DOC[k]();else{sel=sel===k?null:k;ui();say(sel?`${NM[k]}を選んだ。使う場所をタップする。`:`${NM[k]}をしまった。`)}};
 /* 入力 */
 const intro=()=>say(['……頭が重い。どのくらい眠っていたのだろう。','インフルエンザで寝込んでから、記憶がとぎれとぎれだ。','家の中に、家族の気配がない。そばにいるのは、シェルティのティアだけ。','目がかすむ。まずは、枕元の薬を探そう。']);
-const begin=s=>{S=s;had={...s.it};playing=true;ending=false;sel=null;$('title').hidden=true;$('app').className='';W3.size();W3.shut();$('blk').style.opacity=0;W3.dark=!!f().dread;drone(false);W3.time(S.t);W3.sync(f());move(S.loc,true)};
+const begin=s=>{S=s;had={...s.it};playing=true;ending=false;sel=null;$('title').hidden=true;$('app').className='';W3.size();W3.shut();$('blk').style.opacity=0;W3.dark=!!f().dread;restTo=0;pet=false;if(f().fear===undefined)f().fear=['dread','cal2','ph2','knock'].filter(k=>f()[k]).length;W3.glow(false);W3.lamp(f().fear);drone(false);W3.time(S.t);W3.sync(f());move(S.loc,true)};
 $('new').onclick=()=>{ac();begin(fresh());intro();};
 $('cont').onclick=()=>{ac();const s=load();begin(s?{...fresh(),...s}:fresh());say('……少し、うとうとしていた。続きを調べよう。')};
 $('msg').onclick=()=>step();
@@ -435,7 +445,7 @@ $('cv').addEventListener('pointerup',e=>{if(!dn||!playing)return;const dx=e.clie
 const turn=d=>{if(busy()){step();return}const o='NESW';move(o[(o.indexOf(S.loc)+d+4)%4])};
 $('L').onclick=()=>turn(-1);$('R').onclick=()=>turn(1);
 $('B').onclick=()=>{if(busy()){step();return}move(S.loc==='G'?'S':{z_night:'N',z_desk:'E',z_rack:'W'}[S.loc])};
-$('inv').onclick=e=>{const b=e.target.closest('button');if(!b||ending)return;if(busy()){q=[];after=null}use(b.dataset.k)};
+$('inv').onclick=e=>{const b=e.target.closest('button');if(!b||ending)return;if(busy()){if(after===rest){step();return}q=[];after=null}use(b.dataset.k)};
 $('x').onclick=shut;$('ov').onclick=e=>{if(e.target===$('ov')&&!$('x').hidden)shut()};
 $('menu').onclick=()=>{unlock();show(`<div class="menu"><h2>メニュー</h2><button id="sw" role="switch" aria-checked="${snd}">音<span class="sw"></span></button><div><b>遊び方</b><ul><li>気になる場所をタップして調べます。</li><li>矢印かスワイプで、向きを変えます。</li><li>道具は、持ち物で選んでから使う場所をタップします。</li><li>眠る、食べる、飲むで体力が戻ります。</li><li>行きづまったら、ティアをタップします。</li></ul></div>${playing?'<button id="re">最初からやりなおす</button>':''}<small>途中経過は、この端末に自動で保存されます。急に大きな音が鳴る場面と、画面が暗くなる場面があります。</small></div>`);
  $('sw').onclick=()=>{snd=!snd;$('sw').setAttribute('aria-checked',snd);try{localStorage.setItem(KEY+'s',snd?1:0)}catch(e){}if(snd){unlock();ok()}else{mute&&mute.pause();drone(false)}};
